@@ -1,0 +1,75 @@
+"""Core backend-neutral contracts, capabilities, errors, and utilities."""
+
+from lambdamodels.core.capabilities import (
+    BackendKind,
+    CapabilityProfile,
+    EffectiveCapabilities,
+    LearningMechanism,
+    ModelFamily,
+    describe_capabilities,
+)
+from lambdamodels.core.contracts import (
+    ClassifierProtocol,
+    ClustererProtocol,
+    Configurable,
+    DistanceOperatorProtocol,
+    EstimatorProtocol,
+    GenerativeProtocol,
+    KernelOperatorProtocol,
+    NativeNeuralModuleProtocol,
+    NeuralModelProtocol,
+    PredictorProtocol,
+    ProbabilisticClassifierProtocol,
+    RegressorProtocol,
+    SimilarityOperatorProtocol,
+    TransformerProtocol,
+)
+from lambdamodels.core.errors import (
+    ConfigurationError,
+    ContractError,
+    LambdaModelsError,
+    MissingDependencyError,
+    PersistenceError,
+    UnknownComponentError,
+)
+from lambdamodels.core.immutable import (
+    FrozenJsonList,
+    FrozenJsonMapping,
+    JsonResult,
+    atomic_json,
+)
+from lambdamodels.core.lazy import LazyExports
+
+__all__ = [
+    "BackendKind",
+    "CapabilityProfile",
+    "ClassifierProtocol",
+    "ClustererProtocol",
+    "Configurable",
+    "ConfigurationError",
+    "ContractError",
+    "DistanceOperatorProtocol",
+    "EffectiveCapabilities",
+    "EstimatorProtocol",
+    "FrozenJsonList",
+    "FrozenJsonMapping",
+    "GenerativeProtocol",
+    "JsonResult",
+    "KernelOperatorProtocol",
+    "LambdaModelsError",
+    "LazyExports",
+    "LearningMechanism",
+    "MissingDependencyError",
+    "ModelFamily",
+    "NativeNeuralModuleProtocol",
+    "NeuralModelProtocol",
+    "PersistenceError",
+    "PredictorProtocol",
+    "ProbabilisticClassifierProtocol",
+    "RegressorProtocol",
+    "SimilarityOperatorProtocol",
+    "TransformerProtocol",
+    "UnknownComponentError",
+    "atomic_json",
+    "describe_capabilities",
+]

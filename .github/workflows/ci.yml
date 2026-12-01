@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lightweight-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install lightweight core only (no torch/sklearn)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest
+      - name: Verify catalogue, config, topology, CPU distances, transforms without heavy backends
+        run: |
+          pytest -v tests/test_config_and_registry.py -k "not factory and not yaml_build"
+          pytest -v tests/test_integration_scenarios.py -k "scenario_g or scenario_h"
+          pytest -v tests/test_transforms_and_cpu_distances.py -k "not torch"
+
+  classical-no-torch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install classical + persistence without PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[classical,persistence]" pytest
+      - name: Run classical, preprocessing, and clustering tests without PyTorch
+        run: |
+          pytest -v tests/test_classical_and_preprocessing.py
+          pytest -v tests/test_integration_scenarios.py -k "scenario_d or scenario_f"
+          python examples/classical_and_preprocessing.py
+
+  neural-and-persistence:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install neural, classical, persistence, dev
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[neural,classical,persistence,dev]"
+      - name: Run full pytest suite
+        run: pytest -v
+      - name: Run public examples
+        run: |
+          python examples/declarative_mlp.py
+          python examples/classical_and_preprocessing.py
+          python examples/clustering_topology_uncertainty.py
+
+  optimal-transport:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install optimal-transport (POT) and clustering
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[optimal-transport,clustering]" pytest
+      - name: Run real POT FGW and KMedoids structured clustering tests
+        run: |
+          pytest -v tests/test_clustering_topology_uncertainty_fgw.py
+          pytest -v tests/test_integration_scenarios.py -k "scenario_e"
+
+  lint-type-and-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dev tools and build wheel
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[neural,classical,dev]"
+          ruff check --ignore E501 src/lambdamodels/core src/lambdamodels/config src/lambdamodels/registry src/lambdamodels/persistence src/lambdamodels/preprocessing src/lambdamodels/models/classical src/lambdamodels/models/dense src/lambdamodels/models/base.py src/lambdamodels/models/heads.py src/lambdamodels/models/utils.py src/lambdamodels/transforms examples tests/test_production_readiness.py tests/test_agent_skills.py
+          mypy -p lambdamodels.core -p lambdamodels.config -p lambdamodels.registry -p lambdamodels.persistence -p lambdamodels.preprocessing -p lambdamodels.models.classical -p lambdamodels.models.dense -m lambdamodels.models.base -m lambdamodels.models.heads -m lambdamodels.models.utils
+          PYTHONPATH=src python tools/generate_builtin_schemas.py --check --ignore-backend-drift
+          pytest -v tests/test_catalogue_conformance.py tests/test_agent_skills.py tests/test_production_readiness.py
+          python -m build --wheel --sdist
+          pip install --force-reinstall --no-deps dist/*.whl
+          python -c "import lambdamodels as lm; assert len(lm.default_catalog().list()) >= 190"
